@@ -1,0 +1,60 @@
+services:
+  # Django Components
+  django-backend:
+    build:
+      context: ./siren-backend
+      dockerfile: Dockerfile.backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./siren-backend:/app
+    environment:
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-True}
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY:-django-insecure-mcn4ub=rp31s6qtpr+o!*z6yq=z%-vbxt)74xwmm0tmjb=%tdg}
+      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-*}
+    env_file:
+      - .env
+
+  django-frontend:
+    build:
+      context: ./siren-backend
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./siren-backend:/app
+      - /app/node_modules
+    environment:
+      - REACT_APP_API_URL=${DJANGO_API_URL:-http://localhost:8000}
+    depends_on:
+      - django-backend
+
+  # Flask Components
+  flask-backend:
+    build:
+      context: ./flask_engine
+      dockerfile: Dockerfile.backend
+    ports:
+      - "5001:5000"
+    volumes:
+      - ./flask_engine:/app
+    environment:
+      - DJANGO_API_URL=http://django-backend:8000
+    env_file:
+      - .env
+    depends_on:
+      - django-backend
+
+  flask-frontend:
+    build:
+      context: ./flask_engine/frontend
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./flask_engine/frontend:/app
+      - /app/node_modules
+    environment:
+      - REACT_APP_FLASK_API_URL=${FLASK_API_URL:-http://localhost:5001}
+    depends_on:
+      - flask-backend
